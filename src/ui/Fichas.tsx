@@ -198,7 +198,7 @@ export function Ficha({ p, mudar, apagar, duplicar }: { p: Personagem; mudar: (f
         <Graus lista={RESISTENCIAS} valores={d.resistencias} graus={b.resistencias} mudar={(n, g) => base({ resistencias: { ...b.resistencias, [n]: g } })} rolarTeste={teste} />
       </Quadro>
 
-      <Quadro className="tecnica" titulo="Técnica" acoes={<button onClick={() => mudar((x) => ({ ...x, tecnica: { ...x.tecnica, feiticos: [...x.tecnica.feiticos, { id: novoId(), nome: '', nivel: 0, custo: 0, dado: '', texto: '' }] } }))}>Novo feitiço</button>}>
+      <Quadro className="tecnica" titulo="Técnica" acoes={<><button disabled={!p.tecnica.nome.trim()} onClick={() => { publicar('técnica', p.tecnica.nome, p.tecnica); alert('Técnica guardada no acervo.'); }}>Guardar técnica</button><button onClick={() => mudar((x) => ({ ...x, tecnica: { ...x.tecnica, feiticos: [...x.tecnica.feiticos, { id: novoId(), nome: '', nivel: 0, custo: 0, dado: '', texto: '' }] } }))}>Novo feitiço</button></>}>
         <Campo rotulo="Nome da técnica"><input value={p.tecnica.nome} onChange={(e) => mudar((x) => ({ ...x, tecnica: { ...x.tecnica, nome: e.target.value } }))} /></Campo>
         <Campo rotulo="Funcionamento"><textarea rows={3} value={p.tecnica.descricao} onChange={(e) => mudar((x) => ({ ...x, tecnica: { ...x.tecnica, descricao: e.target.value } }))} /></Campo>
         {p.tecnica.feiticos.map((f) => {

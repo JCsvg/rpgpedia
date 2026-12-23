@@ -19,7 +19,7 @@ Site estático (React, TypeScript, Vite) de fichas, mesa virtual e campanhas par
 - Partida pela internet (WebRTC ou backend) e, com backend: contas, convites com permissão de edição, perfis públicos, comunidade compartilhada, denúncia e moderação.
 - Ficha: multiclasse, habilidades de especialização, talentos, aptidões, limites de feitiços por nível.
 - Mesa: pinça para zoom no celular (há botões), iluminação colorida, imagem de fundo do mapa inteiro, importar as artes do editor de Revoada.
-- Campanha: técnicas como item separado no acervo (o tipo existe no modelo, sem tela).
+- Campanha: calendário em grade (hoje é uma lista de sessões).
 
 ## Conferir com o JC
 

@@ -68,6 +68,39 @@ try {
     assert.equal(await p.locator('.abas a').count(), 2);
   });
 
+  await passo('técnica vai ao acervo e volta para a ficha', async () => {
+    await p.goto(url + '#/fichas');
+    await p.getByRole('textbox', { name: 'Nome da técnica' }).fill('Técnica de teste');
+    p.once('dialog', (d) => d.accept());
+    await p.getByRole('button', { name: 'Guardar técnica' }).click();
+    await p.goto(url + '#/acervo');
+    p.once('dialog', (d) => d.accept());
+    await p.getByRole('button', { name: 'Usar na ficha' }).click();
+    assert.equal(await p.getByRole('textbox', { name: 'Nome da técnica' }).inputValue(), 'Técnica de teste');
+  });
+
+  await passo('mapa exportado volta pelo importador', async () => {
+    await p.goto(url + '#/mesa');
+    const [arq] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Exportar JSON' }).click()]);
+    await p.locator('label:has-text("Importar JSON") input').setInputFiles(await arq.path());
+    await p.getByRole('status').filter({ hasText: 'Mapa importado.' }).waitFor();
+  });
+
+  await passo('convite leva a campanha sem o que é privado', async () => {
+    await p.goto(url + '#/campanhas');
+    await p.getByRole('button', { name: 'Nova campanha' }).click();
+    await p.getByRole('textbox', { name: 'Anotação' }).fill('segredo do mestre');
+    await p.getByRole('checkbox', { name: 'só o mestre' }).check();
+    await p.getByRole('button', { name: 'Anotar' }).click();
+    await p.getByRole('button', { name: 'Link de convite' }).click();
+    const link = await p.locator('input[readonly]').inputValue();
+    const outro = await (await nav.newContext()).newPage();
+    await outro.goto(link);
+    await outro.getByRole('button', { name: 'Entrar na campanha' }).click();
+    await outro.getByRole('heading', { name: 'Diário' }).waitFor();
+    assert.equal(await outro.getByText('segredo do mestre').count(), 0);
+  });
+
   await passo('mesa lado a lado, parede, desfazer e sincronia com a tela do jogador', async () => {
     await p.goto(url + '#/mesa');
     await p.locator('canvas[data-papel="mestre"]').waitFor();

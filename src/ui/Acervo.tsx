@@ -12,7 +12,8 @@ import { Campo, Quadro } from './base';
 export function Acervo() {
   const [lista, setLista] = useLoja<Publicacao[]>('acervo', []);
   const [autor, setAutor] = useLoja('autor', '');
-  const [, setPersonagens] = usePersonagens();
+  const [personagens, setPersonagens] = usePersonagens();
+  const [destino, setDestino] = useState('');
   const [, setCenas] = useCenas();
   const [busca, setBusca] = useState('');
   const [tipo, setTipo] = useState<Tipo | 'favoritos' | ''>('');
@@ -22,7 +23,15 @@ export function Acervo() {
   const usar = (p: Publicacao, dado: unknown) => {
     try {
       if (p.tipo === 'mapa') { const c = explorar(sanearCena(dado)); setCenas((l) => [...l, c]); location.hash = '#/mesa/' + c.id; }
-      else { const f = sanear(dado); setPersonagens((l) => [...l, f]); location.hash = '#/fichas/' + f.id; }
+      else if (p.tipo === 'técnica') {
+        // a técnica entra na ficha escolhida, passando pela mesma limpeza de uma ficha importada
+        const alvo = personagens.find((x) => x.id === destino) ?? personagens[0];
+        if (!alvo) return setAviso('Crie uma ficha para receber a técnica.');
+        if (alvo.tecnica.nome && !confirm(`${alvo.nome} já tem a técnica "${alvo.tecnica.nome}". Trocar?`)) return;
+        const { tecnica } = sanear({ ...alvo, tecnica: dado });
+        setPersonagens((l) => l.map((x) => (x.id === alvo.id ? { ...x, tecnica } : x)));
+        location.hash = '#/fichas/' + alvo.id;
+      } else { const f = sanear(dado); setPersonagens((l) => [...l, f]); location.hash = '#/fichas/' + f.id; }
     } catch (e) { setAviso((e as Error).message); }
   };
   const importar = async (arq?: File) => {
@@ -58,15 +67,16 @@ export function Acervo() {
         <Campo rotulo="Seu nome de autor"><input value={autor} maxLength={40} onChange={(e) => setAutor(e.target.value)} /></Campo>
         <Campo rotulo="Buscar"><input value={busca} onChange={(e) => setBusca(e.target.value)} /></Campo>
         <Campo rotulo="Mostrar"><select value={tipo} onChange={(e) => setTipo(e.target.value as Tipo)}><option value="">tudo</option><option value="personagem">personagens</option><option value="mapa">mapas</option><option value="técnica">técnicas</option><option value="favoritos">favoritos</option></select></Campo>
+        {lista.some((p) => p.tipo === 'técnica') && <Campo rotulo="Técnicas vão para"><select value={destino} onChange={(e) => setDestino(e.target.value)}>{personagens.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></Campo>}
       </div>
-      {!vistos.length && <Quadro><p>Nada aqui ainda. Use "Guardar no acervo" em uma ficha ou em um mapa.</p></Quadro>}
+      {!vistos.length && <Quadro><p>Nada aqui ainda. Use "Guardar no acervo" em uma ficha ou em um mapa, ou "Guardar técnica".</p></Quadro>}
       <div className="paginas tres">
         {vistos.map((p) => (
           <Quadro key={p.id} titulo={p.nome} acoes={<button aria-pressed={p.favorito} aria-label={'Favoritar ' + p.nome} onClick={() => em(p.id, (x) => ({ ...x, favorito: !x.favorito }))}>{p.favorito ? '★' : '☆'}</button>}>
             <p>{p.tipo}{p.autor && `, de ${p.autor}`}, versão {p.versoes.length}</p>
             <div className="linha" role="group" aria-label={'Sua nota para ' + p.nome}>{[1, 2, 3, 4, 5].map((n) => <button key={n} className="estrela" aria-label={`${n} de 5`} aria-pressed={p.nota >= n} onClick={() => em(p.id, (x) => ({ ...x, nota: n }))}>{p.nota >= n ? '●' : '○'}</button>)}</div>
             <div className="linha">
-              <button onClick={() => usar(p, p.versoes[0].dado)}>Criar cópia para mim</button>
+              <button onClick={() => usar(p, p.versoes[0].dado)}>{p.tipo === 'técnica' ? 'Usar na ficha' : 'Criar cópia para mim'}</button>
               {p.tipo === 'personagem' && <button onClick={async () => { const url = `${location.origin}${location.pathname}#/ver/${await empacotar(p.versoes[0].dado)}`; await navigator.clipboard?.writeText(url).catch(() => {}); setAviso('Link de leitura copiado.'); }}>Copiar link</button>}
               <button className="perigo" onClick={() => setLista((l) => l.filter((x) => x.id !== p.id))}>Retirar</button>
             </div>
